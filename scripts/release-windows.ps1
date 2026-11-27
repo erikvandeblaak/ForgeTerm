@@ -78,7 +78,7 @@ switch ($Step) {
         Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE $stage
         Copy-Item assets/fonts/JetBrainsMono-OFL.txt (Join-Path $stage 'JetBrainsMono-OFL.txt')
         # Every crate compiled into forgeterm.exe (normal dependencies), with its license.
-        $crates = cargo tree -p forgeterm-app -e normal --prefix none --format "{p}|{l}" |
+        $crates = cargo tree --locked -p forgeterm-app -e normal --prefix none --format "{p}|{l}" |
             Where-Object { $_ -and $_ -notmatch '^forgeterm' } |
             ForEach-Object { ($_ -replace ' \(\*\)$', '').Trim() } |
             Sort-Object -Unique
