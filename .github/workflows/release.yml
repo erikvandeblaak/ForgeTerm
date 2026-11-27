@@ -1,0 +1,154 @@
+# Windows release build, code-signed through SignPath (free OSS signing, SignPath Foundation).
+#
+# Flow: tests -> build forgeterm.exe -> sign it (SignPath) -> build zip + NSIS installer from the
+#       signed exe -> sign the installer (SignPath) -> release files + .sha256 as workflow artifact.
+#
+# Without SignPath configuration (repository variable SIGNPATH_ORGANIZATION_ID empty) the same
+# workflow produces UNSIGNED release files, so the pipeline can be tested before approval.
+# Every release-signing request needs a manual approval in SignPath; the jobs wait for it.
+#
+# Configuration (GitHub → Settings → Secrets and variables → Actions):
+#   secret   SIGNPATH_API_TOKEN          API token of a SignPath user with submitter rights
+#   variable SIGNPATH_ORGANIZATION_ID    SignPath organization id
+#   variable SIGNPATH_PROJECT_SLUG       e.g. ForgeTerm
+#   variable SIGNPATH_POLICY_SLUG        e.g. release-signing
+# Artifact configurations in SignPath (copies in packaging/signpath/): slugs "binaries", "installers".
+#
+# No caches on purpose: release builds start from a clean runner (no cache poisoning).
+# Actions are pinned to commit SHAs (tag in the comment).
+
+name: Release (Windows)
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  SIGNING: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - name: Version must match the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $cargo = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          $tag = '${{ github.ref_name }}'.TrimStart('v')
+          if ($cargo -ne $tag) { throw "tag $tag, Cargo.toml $cargo" }
+          "VERSION=$tag" >> $env:GITHUB_ENV
+
+      - name: Version (manual run)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          "VERSION=$v" >> $env:GITHUB_ENV
+
+      - name: NSIS
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue) -and
+              -not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS install failed' }
+          }
+
+      - name: Tests
+        run: cargo test --workspace --locked --no-fail-fast
+
+      - name: Build forgeterm.exe
+        shell: pwsh
+        run: ./scripts/release-windows.ps1 -Step Prepare -OutDir out/unsigned-binaries
+
+      - name: Upload unsigned binaries
+        id: upload-unsigned-binaries
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigned-binaries
+          path: out/unsigned-binaries/
+          if-no-files-found: error
+
+      - name: Sign forgeterm.exe (SignPath)
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: binaries
+          github-artifact-id: ${{ steps.upload-unsigned-binaries.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: out/signed-binaries
+          parameters: |
+            version: "${{ env.VERSION }}"
+
+      - name: Use unsigned binaries (SignPath not configured)
+        if: env.SIGNING != 'true'
+        shell: pwsh
+        run: Copy-Item -Recurse out/unsigned-binaries out/signed-binaries
+
+      - name: Build zip and installer from this exe
+        shell: pwsh
+        run: ./scripts/release-windows.ps1 -Step Bundle -BinariesDir out/signed-binaries -PackagesDir out/packages -OutDir out/unsigned-installers -RequireSignature:($env:SIGNING -eq 'true')
+
+      - name: Upload unsigned installer
+        id: upload-unsigned-installers
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigned-installers
+          path: out/unsigned-installers/
+          if-no-files-found: error
+
+      - name: Sign installer (SignPath)
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: installers
+          github-artifact-id: ${{ steps.upload-unsigned-installers.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: out/signed-installers
+          parameters: |
+            version: "${{ env.VERSION }}"
+
+      - name: Use unsigned installer (SignPath not configured)
+        if: env.SIGNING != 'true'
+        shell: pwsh
+        run: Copy-Item -Recurse out/unsigned-installers out/signed-installers
+
+      - name: Release files and checksums
+        shell: pwsh
+        run: ./scripts/release-windows.ps1 -Step Finalize -PackagesDir out/packages -InstallersDir out/signed-installers -OutDir out/release -RequireSignature:($env:SIGNING -eq 'true')
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: forgeterm-${{ env.VERSION }}-windows${{ env.SIGNING == 'true' && '-signed' || '-unsigned' }}
+          path: out/release/
+          if-no-files-found: error

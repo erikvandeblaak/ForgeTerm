@@ -53,12 +53,61 @@ fn main() {
     std::fs::write(&ico_path, ico).expect("write icon");
     let rc_path = out.join("forgeterm.rc");
     // Resource id 1: Explorer uses the first icon resource of an executable.
-    let rc = format!(
+    let mut rc = format!(
         "1 ICON \"{}\"\n",
         ico_path.display().to_string().replace('\\', "\\\\")
     );
+    rc.push_str(&version_info());
     std::fs::write(&rc_path, rc).expect("write rc");
     embed_resource::compile(&rc_path, embed_resource::NONE)
         .manifest_optional()
         .expect("compile the icon resource (Windows SDK rc.exe)");
+}
+
+/// VERSIONINFO resource: product name and version in the file properties. Code signing
+/// (SignPath) checks these values against its artifact configuration, and binaries without
+/// metadata are more likely to be flagged by antivirus heuristics. ASCII only (rc.exe codepage).
+fn version_info() -> String {
+    let version = std::env::var("CARGO_PKG_VERSION").expect("CARGO_PKG_VERSION");
+    let mut parts = version
+        .split(['.', '-', '+'])
+        .map(|p| p.parse::<u16>().unwrap_or(0))
+        .chain(std::iter::repeat(0));
+    let (a, b, c) = (
+        parts.next().unwrap_or(0),
+        parts.next().unwrap_or(0),
+        parts.next().unwrap_or(0),
+    );
+    format!(
+        r#"
+1 VERSIONINFO
+FILEVERSION {a},{b},{c},0
+PRODUCTVERSION {a},{b},{c},0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "CompanyName", "Erik van de Blaak"
+      VALUE "FileDescription", "ForgeTerm"
+      VALUE "FileVersion", "{version}"
+      VALUE "InternalName", "forgeterm"
+      VALUE "LegalCopyright", "(c) Erik van de Blaak - MIT OR Apache-2.0"
+      VALUE "OriginalFilename", "forgeterm.exe"
+      VALUE "ProductName", "ForgeTerm"
+      VALUE "ProductVersion", "{version}"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
+"#
+    )
 }

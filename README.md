@@ -70,7 +70,7 @@ The latest download is **0.2.1**, a bug fix for 0.2.0 (Mission Control, Git Cont
 
 **Windows 11 (x64)**
 
-- `ForgeTerm-<version>-setup-x64.exe` installs per user to `%LOCALAPPDATA%\Programs\ForgeTerm`, without administrator rights, with a Start menu shortcut and an entry under *Settings › Apps*. The installer is not signed yet, so SmartScreen says *Unknown publisher*: choose *More info › Run anyway* after checking the hash.
+- `ForgeTerm-<version>-setup-x64.exe` installs per user to `%LOCALAPPDATA%\Programs\ForgeTerm`, without administrator rights, with a Start menu shortcut and an entry under *Settings › Apps*. The installer is not signed yet, so SmartScreen says *Unknown publisher*: choose *More info › Run anyway* after checking the hash. Code signing is being set up with free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org); see [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 - `ForgeTerm-<version>-windows-x64.zip` is the portable version: unzip and start `forgeterm.exe`.
 
 ```powershell
@@ -176,7 +176,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROA
 
 ForgeTerm is young (version 0.2). Tested on Windows 11 with PowerShell 7, Windows PowerShell, cmd, Git Bash, Claude Code and Codex. Linux is built and tested in WSL with Ubuntu 24.04, the base of Linux Mint 22, but not yet on a real Mint desktop.
 
-- The installer is not code-signed.
+- The installer is not code-signed yet (SignPath Foundation signing is being set up, see [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)).
 - No font choice yet (five color themes, see `appearance.theme`).
 - Emoji are monochrome.
 - No IME (Chinese or Japanese input). Dead keys (US-International) do work.

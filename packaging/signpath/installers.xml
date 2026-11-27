@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration, slug "installers" (copy of what is configured in SignPath).
+     Input: the zip that .github/workflows/release.yml uploads from out/unsigned-installers/.
+     forgeterm.exe inside the installer was already signed in the "binaries" request. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="ForgeTerm-${version}-setup-x64.exe" product-name="ForgeTerm" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
