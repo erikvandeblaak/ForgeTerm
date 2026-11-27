@@ -80,7 +80,7 @@ Veilig in onbekende repositories: lezen voert nooit door de repository geconfigu
 
 ## Installeren
 
-**Windows 11** — `ForgeTerm-<versie>-setup-x64.exe`: installeert per gebruiker (geen beheerdersrechten) naar `%LOCALAPPDATA%\Programs\ForgeTerm`, met snelkoppeling in het Startmenu (bureaublad optioneel) en een vermelding onder *Instellingen › Apps*. Verwijderen haalt alleen de geïnstalleerde bestanden weg; je instellingen en sessie in `%APPDATA%\ForgeTerm` blijven staan. Draait ForgeTerm nog, dan vraagt de installer of verwijderaar eerst om het te sluiten. De installer is niet ondertekend: SmartScreen meldt "Onbekende uitgever" (*Meer info › Toch uitvoeren*). Zonder installer: de zip uitpakken en `forgeterm.exe` starten.
+**Windows 11** — `ForgeTerm-<versie>-setup-x64.exe`: installeert per gebruiker (geen beheerdersrechten) naar `%LOCALAPPDATA%\Programs\ForgeTerm`, met snelkoppeling in het Startmenu (bureaublad optioneel) en een vermelding onder *Instellingen › Apps*. Verwijderen haalt alleen de geïnstalleerde bestanden weg; je instellingen en sessie in `%APPDATA%\ForgeTerm` blijven staan. Draait ForgeTerm nog, dan vraagt de installer of verwijderaar eerst om het te sluiten. De installer is nog niet ondertekend: SmartScreen meldt "Onbekende uitgever" (*Meer info › Toch uitvoeren*, na het controleren van de hash). Ondertekening wordt ingericht met gratis code signing van [SignPath.io](https://about.signpath.io), certificaat van de [SignPath Foundation](https://signpath.org); zie [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md). Zonder installer: de zip uitpakken en `forgeterm.exe` starten.
 
 **Linux Mint 22 / Ubuntu 24.04** — `forgeterm_<versie>-1_amd64.deb`:
 

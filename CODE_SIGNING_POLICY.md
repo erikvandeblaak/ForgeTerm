@@ -16,7 +16,8 @@ Only files built from this repository by the GitHub Actions workflow
 | `ForgeTerm-<version>-setup-x64.exe` | per-user NSIS installer |
 
 The zip archive itself is not signed (zip files cannot carry an Authenticode signature); the `forgeterm.exe`
-inside it is. The uninstaller that NSIS generates inside the installer is not signed separately. Linux
+inside it is. The uninstaller that NSIS generates inside the installer is not signed separately, and neither
+are the NSIS helper libraries bundled unchanged inside the installer (`System.dll`, `nsDialogs.dll`). Linux
 packages are not code-signed.
 
 Every signing request is checked by SignPath against the GitHub build that produced it (origin verification)
@@ -40,7 +41,9 @@ the user or the person installing or operating it.
 
 ForgeTerm itself contains no network code: no account, no telemetry, no update checks. Network traffic only
 happens through programs the user starts in the terminal (for example `ssh`, `git` or an AI agent CLI), under
-the user's control. ForgeTerm never sends prompts to an AI agent on its own.
+the user's control. Two other cases are also started by the user: a Ctrl+click on a web link (or Help › Website)
+opens it in the default browser, and the Docker commands in the command palette run the user's own `docker`
+CLI, which talks to whatever engine that CLI is configured for (`DOCKER_HOST`). ForgeTerm never sends prompts to an AI agent on its own.
 
 ## Verifying a download
 
